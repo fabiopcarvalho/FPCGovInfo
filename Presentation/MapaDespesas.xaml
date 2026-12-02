@@ -1,0 +1,64 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:presentation="clr-namespace:FPCGovInfo.Presentation">
+    <BooleanToVisibilityConverter x:Key="MostrarMapa" />
+    <DataTemplate x:Key="MapaGraficoTemplate">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="212" />
+            </Grid.ColumnDefinitions>
+            <presentation:MapaBrasilSurface Resultado="{Binding Resultado.Mapa}" ChaveSelecionada="{Binding AreaSelecionada, Mode=TwoWay}"
+                                            AutomationProperties.Name="Mapa interativo de despesas do Brasil" />
+            <ScrollViewer Grid.Column="1" Margin="14,0,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,7,6,6">
+                    <TextBlock Text="Legenda" FontWeight="SemiBold" FontSize="14" Margin="0,0,0,8" />
+                    <StackPanel Visibility="{Binding Resultado.Mapa.TemEscala, Converter={StaticResource MostrarMapa}}">
+                        <StackPanel Visibility="{Binding Resultado.Mapa.TemPositivos, Converter={StaticResource MostrarMapa}}">
+                            <Border Height="9" CornerRadius="4" Margin="0,0,0,4">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Offset="0" Color="#285D67" />
+                                        <GradientStop Offset="1" Color="#64DEBF" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Resultado.Mapa.MaximoPositivo, StringFormat={}{0:C2}, ConverterCulture=pt-BR}"
+                                           Foreground="{DynamicResource MutedBrush}" FontSize="11" />
+                                <TextBlock Text="R$ 0" Foreground="{DynamicResource MutedBrush}" FontSize="11" />
+                            </DockPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                            <Border Width="10" Height="10" CornerRadius="2" Background="#C58444" Margin="0,0,6,0" />
+                            <TextBlock Text="Saldo negativo" Foreground="{DynamicResource MutedBrush}" FontSize="12" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                            <Border Width="10" Height="10" CornerRadius="2" Background="#3C585C" Margin="0,0,6,0" />
+                            <TextBlock Text="Saldo zero com registros" Foreground="{DynamicResource MutedBrush}" FontSize="12" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="10" Height="10" CornerRadius="2" Background="#21303D" Margin="0,0,6,0" />
+                            <TextBlock Text="Sem registros no recorte" Foreground="{DynamicResource MutedBrush}" FontSize="12" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding Resultado.Mapa.MostraMarcadores, Converter={StaticResource MostrarMapa}}">
+                        <Ellipse Width="11" Height="11" Fill="{DynamicResource AccentBrush}" Margin="0,2,6,0" VerticalAlignment="Top" />
+                        <TextBlock Text="Número de parlamentares do Top por UF" Foreground="{DynamicResource MutedBrush}"
+                                   FontSize="12" TextWrapping="Wrap" MaxWidth="176" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Resultado.Mapa.Resumo}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Text="Clique em uma área com dados para filtrar a tabela." Foreground="{DynamicResource MutedBrush}"
+                               FontSize="12" TextWrapping="Wrap" Margin="0,7,0,0" />
+                    <StackPanel Visibility="{Binding TemAreaEmFoco, Converter={StaticResource MostrarMapa}}" Margin="0,8,0,0">
+                        <TextBlock Text="{Binding AreaEmFoco.Nome}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding AreaEmFoco.Valor, StringFormat={}{0:C2}, ConverterCulture=pt-BR}"
+                                   Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" />
+                        <Button Content="Limpar área" Style="{DynamicResource ActionButton}" Command="{Binding LimparAreaMapaCommand}"
+                                HorizontalAlignment="Left" Margin="0,6,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>

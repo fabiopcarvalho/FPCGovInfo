@@ -1,0 +1,171 @@
+<Window x:Class="FPCGovInfo.GraficosProposicoesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+        xmlns:ui="clr-namespace:FPCGovInfo.Presentation"
+        Title="{Binding Titulo}" Width="1270" Height="810" MinWidth="1000" MinHeight="660"
+        WindowStartupLocation="CenterOwner" ThemeMode="Dark" FontFamily="Segoe UI" FontSize="13" Language="pt-BR"
+        Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/FPCGovInfo;component/Presentation/DarkTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolVisibility" />
+            <ui:ImagemTemaProposicaoConverter x:Key="ImagemTema" />
+            <ui:GraficoProposicoesConverter x:Key="Grafico" />
+
+            <DataTemplate x:Key="CartaoTema">
+                <Button Width="145" Height="109" Margin="3" Padding="0" CommandParameter="{Binding}" ToolTip="{Binding Nome}"
+                        AutomationProperties.Name="{Binding Nome}"
+                        Command="{Binding DataContext.SelecionarGrupoCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Cartao" Background="#14222E" BorderBrush="{StaticResource BorderBrushDark}"
+                                    BorderThickness="1" CornerRadius="11" Padding="4,2,4,5">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="29" />
+                                    </Grid.RowDefinitions>
+                                    <Image Source="{Binding Id, Converter={StaticResource ImagemTema}}" Height="70" Width="77"
+                                           Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <TextBlock Grid.Row="1" Text="{Binding Nome}" TextAlignment="Center" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextBrush}" />
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Cartao" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                    <Setter TargetName="Cartao" Property="Background" Value="#1B3440" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Cartao" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                </Trigger>
+                                <DataTrigger Binding="{Binding Selecionado}" Value="True">
+                                    <Setter TargetName="Cartao" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                    <Setter TargetName="Cartao" Property="BorderThickness" Value="2" />
+                                    <Setter TargetName="Cartao" Property="Background" Value="{StaticResource AccentSurfaceBrush}" />
+                                </DataTrigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Cartao" Property="Opacity" Value="0.46" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type ui:GraficoPizzaDespesas}">
+                <lvc:PieChart Background="{StaticResource TableBrush}" Series="{Binding Series}" LegendPosition="Right"
+                              LegendTextPaint="{Binding Texto}" LegendTextSize="12"
+                              TooltipTextPaint="{Binding Texto}" TooltipBackgroundPaint="{Binding FundoTooltip}" />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type ui:GraficoCartesianoDespesas}">
+                <lvc:CartesianChart Background="{StaticResource TableBrush}" Series="{Binding Series}"
+                                    XAxes="{Binding XAxes}" YAxes="{Binding YAxes}"
+                                    TooltipTextPaint="{Binding Texto}" TooltipBackgroundPaint="{Binding FundoTooltip}" />
+            </DataTemplate>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid Margin="22,17,22,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,11">
+            <CheckBox DockPanel.Dock="Right" Content="Só projetos de lei (PL)" IsChecked="{Binding SomentePl}"
+                      VerticalAlignment="Center" Margin="12,0,3,0" />
+            <StackPanel>
+                <TextBlock Text="{Binding Titulo}" FontSize="26" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Subtitulo}" Margin="0,3,0,0" Style="{StaticResource MutedText}" />
+            </StackPanel>
+        </DockPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="115" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="163" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="163" />
+            </Grid.ColumnDefinitions>
+
+            <Viewbox Grid.RowSpan="2" Grid.ColumnSpan="3" Stretch="Fill" IsHitTestVisible="False">
+                <Canvas Width="1000" Height="560">
+                    <Path Fill="Transparent" Stroke="#375752" StrokeThickness="1"
+                          Data="M 340,78 Q 340,102 410,130 M 500,78 L 500,135 M 660,78 Q 660,102 590,130
+                                M 85,190 C 143,190 133,232 196,232 M 85,302 H 208 M 85,414 C 143,414 133,375 196,375
+                                M 915,190 C 857,190 867,232 804,232 M 915,302 H 792 M 915,414 C 857,414 867,375 804,375" />
+                </Canvas>
+            </Viewbox>
+
+            <ItemsControl Grid.Column="1" ItemsSource="{Binding TemasNoTopo}" ItemTemplate="{StaticResource CartaoTema}"
+                          HorizontalAlignment="Center" AutomationProperties.Name="Temas superiores">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding TemasAEsquerda}" ItemTemplate="{StaticResource CartaoTema}"
+                          HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="Temas à esquerda" />
+            <ItemsControl Grid.Row="1" Grid.Column="2" ItemsSource="{Binding TemasADireita}" ItemTemplate="{StaticResource CartaoTema}"
+                          HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Temas à direita" />
+
+            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Panel}" Margin="0,6,0,2" Padding="13,11">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="1,1,1,10">
+                        <ComboBox x:Name="FormatoGrafico" DockPanel.Dock="Right" Width="105" MinHeight="33"
+                                  AutomationProperties.Name="Formato do gráfico" SelectedIndex="{Binding Formato, Mode=TwoWay}">
+                            <ComboBoxItem Content="Pizza" />
+                            <ComboBoxItem Content="Barras" />
+                            <ComboBoxItem Content="Tabela" />
+                        </ComboBox>
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="{Binding TituloRecorte}" ToolTip="{Binding TituloRecorte}" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{Binding Resumo}" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Grid.Row="1" Margin="1,0,1,8">
+                        <Button Content="Todos os temas" Style="{StaticResource ActionButton}" DockPanel.Dock="Right"
+                                Margin="8,0,0,0" Command="{Binding TodosOsTemasCommand}" />
+                        <ComboBox x:Name="TemaOficial" MinHeight="32" IsSynchronizedWithCurrentItem="True"
+                                  ItemsSource="{Binding Temas}" DisplayMemberPath="Nome"
+                                  SelectedItem="{Binding TemaAtual, Mode=TwoWay}" AutomationProperties.Name="Tema oficial" />
+                    </DockPanel>
+                    <Grid Grid.Row="2" Background="{StaticResource TableBrush}" ClipToBounds="True">
+                        <ContentControl x:Name="GraficoPizza" Content="{Binding Resultado, Converter={StaticResource Grafico}, ConverterParameter=Pizza}"
+                                        Visibility="{Binding MostraPizza, Converter={StaticResource BoolVisibility}}" />
+                        <ContentControl x:Name="GraficoBarras" Content="{Binding Resultado, Converter={StaticResource Grafico}, ConverterParameter=Barras}"
+                                        Visibility="{Binding MostraBarras, Converter={StaticResource BoolVisibility}}" />
+                        <DataGrid x:Name="TabelaParticipacoes" ItemsSource="{Binding Resultado.Linhas}" Style="{StaticResource LedgerGrid}"
+                                  Visibility="{Binding MostraTabela, Converter={StaticResource BoolVisibility}}" RowHeight="32"
+                                  AutomationProperties.Name="Participações por parlamentar">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Parlamentar" Width="*" MinWidth="150" Binding="{Binding Nome}" ElementStyle="{StaticResource LedgerName}" />
+                                <DataGridTextColumn Header="Partido" Width="105" Binding="{Binding Partido}" ElementStyle="{StaticResource LedgerText}" />
+                                <DataGridTextColumn Header="UF" Width="53" Binding="{Binding Uf}" ElementStyle="{StaticResource LedgerCenter}" />
+                                <DataGridTextColumn Header="Participações" Width="104" Binding="{Binding Participacoes, StringFormat=N0}"
+                                                    ElementStyle="{StaticResource LedgerNumber}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{Binding Situacao}" Style="{StaticResource MutedText}" TextWrapping="Wrap"
+                                   Margin="20" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+                    </Grid>
+                    <TextBlock Grid.Row="3" Text="{Binding NotaFormato}" Style="{StaticResource MutedText}" Margin="1,8,0,0"
+                               Visibility="{Binding TemParticipantes, Converter={StaticResource BoolVisibility}}" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <TextBlock Grid.Row="2" Text="{Binding Cobertura}" ToolTip="{Binding Cobertura}" Style="{StaticResource MutedText}" Margin="1,10,1,0" />
+    </Grid>
+</Window>

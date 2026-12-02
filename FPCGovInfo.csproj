@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>FPCGovInfo</RootNamespace>
+    <ApplicationIcon>Images\FPCGovInfo.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Images\BrasilUfsIbge.geojson" />
+    <None Remove="Images\BandeiraBrasilFundo.png" />
+    <None Remove="Images\TemasProposicoes.png" />
+    <None Remove="Images\web.png" />
+    <None Update="Images\FPCGovInfo.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WPF" Version="2.2.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="tests\**\*.cs" />
+    <EmbeddedResource Remove="tests\**\*" />
+    <None Remove="tests\**\*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Images\BandeiraBrasilFundo.png" />
+    <Resource Include="Images\TemasProposicoes.png" />
+    <Resource Include="Images\BrasilUfsIbge.geojson" />
+    <Resource Include="Images\web.png" />
+    <Resource Include="Images\FPCGovInfo.ico" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,43 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:models="clr-namespace:FPCGovInfo.Models">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/FPCGovInfo;component/Presentation/DarkTheme.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <Style x:Key="MonthlyAverageText" TargetType="TextBlock" BasedOn="{StaticResource LedgerNumber}">
+        <Setter Property="ToolTip" Value="Valor líquido dividido pelos meses com despesas registradas." />
+    </Style>
+    <Style x:Key="MonthlyQuotaText" TargetType="TextBlock" BasedOn="{StaticResource LedgerNumber}">
+        <Setter Property="ToolTip" Value="Valor mensal de referência por UF. Consulte Ajuda para ver a vigência, os adicionais e as regras de saldo." />
+    </Style>
+    <Style x:Key="NegativeTotalText" TargetType="TextBlock" BasedOn="{StaticResource LedgerNumber}">
+        <Setter Property="ToolTip" Value="Soma dos valores líquidos abaixo de zero nas despesas carregadas para este deputado." />
+        <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding TotalDespesasNegativas}" Value="0">
+                <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="ReportedMonthsText" TargetType="TextBlock" BasedOn="{StaticResource LedgerCenter}">
+        <Setter Property="ToolTip" Value="Meses com despesas registradas / meses decorridos no ano de referência." />
+    </Style>
+    <Style x:Key="StatusPill" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="7,3" />
+        <Setter Property="Margin" Value="9,0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding SituacaoDespesas}" Value="{x:Static models:DespesaConsultaStatus.ComDados}">
+                <Setter Property="Background" Value="{StaticResource AccentSurfaceBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding SituacaoDespesas}" Value="{x:Static models:DespesaConsultaStatus.Falha}">
+                <Setter Property="Background" Value="{StaticResource ErrorSurfaceBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding SituacaoDespesas}" Value="{x:Static models:DespesaConsultaStatus.Pendente}">
+                <Setter Property="Background" Value="{StaticResource WarningSurfaceBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>
