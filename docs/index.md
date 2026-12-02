@@ -4,6 +4,7 @@ Este diretório é o sistema de registro do FPCGovInfo. `AGENTS.md` aponta para 
 
 ## Produto e engenharia
 
+- [Apresentação pública](../README.md) e [galeria de capturas](../Site/README.md).
 - [Produto](PRODUCT.md): usuários, fluxos e limites funcionais.
 - [Arquitetura](ARCHITECTURE.md): componentes, dados e dependências permitidas.
 - [Confiabilidade](RELIABILITY.md): falhas esperadas e recuperação.

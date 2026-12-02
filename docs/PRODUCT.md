@@ -63,5 +63,5 @@ Oferecer uma visão desktop de deputados federais e senadores, com despesas e pr
 - Autenticação, edição ou envio de dados à Câmara.
 - Garantia de impacto social ou causalidade a partir de atividade legislativa isolada.
 - Suporte a outros sistemas operacionais além do Windows.
-- Investigação e atividade legislativa do Senado.
+- Investigação com consultas configuráveis e indicadores legislativos de faltas, comissões, relatorias e resultados de aprovação.
 - Consulta histórica de deputados e seleção explícita de legislatura.

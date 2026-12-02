@@ -7,3 +7,4 @@ TestResults/
 *.tmp
 deputados-cache.json
 artifacts/
+/Site/SenadoresComprovante.png
