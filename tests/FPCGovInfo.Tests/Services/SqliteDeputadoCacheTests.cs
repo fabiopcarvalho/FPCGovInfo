@@ -108,6 +108,28 @@ public sealed class SqliteDeputadoCacheTests
     }
 
     [TestMethod]
+    public void CacheAtuacaoSeparaCasaAnoIndicadorEParlamentarEProtegeImportacaoCancelada()
+    {
+        using var ambiente = new CacheTestEnvironment();
+        var cache = ambiente.CreateCache();
+        var agora = DateTimeOffset.UtcNow;
+        var lote = new ProposicoesImportadas<DadosAtuacao>(agora,
+            new([new(42, "6", new DateOnly(2026, 2, 1), "CE", "", "Titular", "Comissão de Educação", null)]));
+        cache.SalvarAtuacao(false, 2026, IndicadorAtuacao.Comissoes, 42, lote, CancellationToken.None);
+        cache.SalvarAtuacao(false, 2026, IndicadorAtuacao.Comissoes, 43, new(agora, new([])), CancellationToken.None);
+        Assert.ThrowsExactly<OperationCanceledException>(() => cache.SalvarAtuacao(false,
+            2026, IndicadorAtuacao.Comissoes, 42, new(agora, new([])), new CancellationToken(canceled: true)));
+
+        var reaberto = ambiente.CreateCache();
+        var dados = reaberto.LerAtuacao(false, 2026, IndicadorAtuacao.Comissoes);
+        Assert.AreEqual("Titular", dados[42].Dados.Registros.Single().Papel);
+        Assert.IsEmpty(dados[43].Dados.Registros);
+        Assert.IsEmpty(reaberto.LerAtuacao(true, 2026, IndicadorAtuacao.Comissoes));
+        Assert.IsEmpty(reaberto.LerAtuacao(false, 2027, IndicadorAtuacao.Comissoes));
+        Assert.IsEmpty(reaberto.LerAtuacao(false, 2026, IndicadorAtuacao.Votos));
+    }
+
+    [TestMethod]
     public void CriaVersaoEIndicesDoEsquema()
     {
         using var environment = new CacheTestEnvironment();
@@ -117,7 +139,7 @@ public sealed class SqliteDeputadoCacheTests
         connection.Open();
         using var versionCommand = connection.CreateCommand();
         versionCommand.CommandText = "PRAGMA user_version;";
-        Assert.AreEqual(6L, (long)versionCommand.ExecuteScalar()!);
+        Assert.AreEqual(7L, (long)versionCommand.ExecuteScalar()!);
 
         using var indexCommand = connection.CreateCommand();
         indexCommand.CommandText = """
@@ -138,6 +160,7 @@ public sealed class SqliteDeputadoCacheTests
             using var command = connection.CreateCommand();
             command.CommandText = """
                 DROP TABLE senadores;
+                DROP TABLE atuacao_importacoes;
                 DROP TABLE proposicoes_importacoes;
                 ALTER TABLE senadores_sem_ano RENAME TO senadores;
                 INSERT INTO senadores VALUES (1, 'Retrato sem ano', 'ABC', 'PE', '', '');
@@ -187,6 +210,7 @@ public sealed class SqliteDeputadoCacheTests
                 DROP TABLE senadores;
                 DROP TABLE senadores_sem_ano;
                 DROP TABLE ceaps_importacoes;
+                DROP TABLE atuacao_importacoes;
                 DROP TABLE proposicoes_importacoes;
                 PRAGMA user_version = 1;
                 """;

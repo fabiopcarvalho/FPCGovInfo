@@ -23,7 +23,8 @@ public sealed partial class ProposicoesViewModel
         var dados = importacao.Dados;
         var participacoes = from vinculo in dados.Assinaturas
                             join materia in dados.Proposicoes on vinculo.ProposicaoId equals materia.Id
-                            select new ParticipacaoProposicao(vinculo.ParlamentarId, materia.Id, materia.Tipo, materia.Temas, false);
+                            select new ParticipacaoProposicao(vinculo.ParlamentarId,
+                                new ProposicaoAssinada(materia, vinculo.Ordem));
         return new AnaliseProposicoes(ano, false, cadastro, participacoes, cadastro.Length, dados.MateriasSemCorrespondencia);
     }
 
@@ -32,7 +33,7 @@ public sealed partial class ProposicoesViewModel
         var dados = _cache.LerProposicoesSenado(ano);
         var consultados = cadastro.Where(pessoa => dados.ContainsKey(pessoa.Id)).ToArray();
         var participacoes = consultados.SelectMany(pessoa => dados[pessoa.Id].Dados.Select(item =>
-            new ParticipacaoProposicao(pessoa.Id, item.Proposicao.Id, item.Proposicao.Tipo, item.Proposicao.Temas, !item.DetalheConsultado)));
+            new ParticipacaoProposicao(pessoa.Id, item)));
         return new AnaliseProposicoes(ano, true, cadastro, participacoes, consultados.Length);
     }
 }

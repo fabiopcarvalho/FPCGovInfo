@@ -14,6 +14,7 @@ Este diretório é o sistema de registro do FPCGovInfo. `AGENTS.md` aponta para 
 - [Fontes e contratos observados do Senado](references/senado-dados-abertos.md): cadastro, despesas, comprovantes e atividade legislativa.
 - [Processo legislativo](references/processo-legislativo.md): iniciativa, apoio técnico, tramitação e fontes usadas na Ajuda.
 - [Proposições com assinatura](references/proposicoes.md): fontes oficiais, junção dos arquivos, contagem e limites de cobertura.
+- [Indicadores de atuação legislativa](references/atuacao-legislativa.md): contratos de relatorias, pareceres, comissões, votos, frequência e desfechos.
 - [Armazenamento SQLite](references/sqlite-storage.md): esquema, precisão, migração e limites.
 
 ## Decisões e execução
@@ -39,3 +40,5 @@ Este diretório é o sistema de registro do FPCGovInfo. `AGENTS.md` aponta para 
 - [Ícone na barra de tarefas](exec-plans/completed/2026-11-27-icone-barra-de-tarefas.md)
 - [Gráficos de despesas do Senado](exec-plans/completed/2026-11-28-graficos-ceaps.md)
 - [Mapa de despesas do Brasil](exec-plans/completed/2026-11-28-mapa-despesas.md)
+- [Indicadores de atuação legislativa](exec-plans/completed/2026-12-02-indicadores-atuacao-legislativa.md)
+- [Carga geral da atuação legislativa](exec-plans/completed/2026-12-03-carga-geral-atuacao-legislativa.md)

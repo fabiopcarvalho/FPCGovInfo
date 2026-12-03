@@ -9,7 +9,8 @@ using FPCGovInfo.Models;
 
 namespace FPCGovInfo.Api;
 
-public sealed partial class SenadoApiClient(HttpClient httpClient, TimeProvider? relogio = null) : ISenadoApiClient, IProposicoesSenadoApi
+public sealed partial class SenadoApiClient(HttpClient httpClient, TimeProvider? relogio = null) :
+    ISenadoApiClient, IProposicoesSenadoApi, IAtuacaoApi
 {
     private static readonly Uri Cadastro = new("https://legis.senado.leg.br/dadosabertos/senador/lista/atual");
 

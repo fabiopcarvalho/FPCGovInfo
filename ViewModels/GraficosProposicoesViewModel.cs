@@ -14,16 +14,20 @@ public sealed class GraficosProposicoesViewModel : ObservableObject
     private TemaDoGrafico[] _temas = [];
     private TemaDoGrafico? _tema;
     private ResultadoParticipacao _resultado = new([], 0, 0, 0);
+    private TotalParticipacaoParlamentar? _participante;
     private int _formato;
     private bool _somentePl;
 
-    public GraficosProposicoesViewModel(AnaliseProposicoes analise, bool somentePl = false)
+    public GraficosProposicoesViewModel(AnaliseProposicoes analise, Action<Uri> abrirFicha, bool somentePl = false)
     {
         _analise = analise;
         _somentePl = somentePl;
         _cartoes = analise.Grupos.Select(grupo => new CartaoTemaProposicao(grupo)).ToArray();
         SelecionarGrupoCommand = new RelayCommand<CartaoTemaProposicao>(SelecionarGrupo, grupo => grupo.Temas.Count > 0);
         TodosOsTemasCommand = new RelayCommand(() => SelecionarGrupo(null));
+        AbrirParticipanteCommand = new RelayCommand<TotalParticipacaoParlamentar>(AbrirParticipante);
+        VoltarCommand = new RelayCommand(() => MostrarParticipante(null), () => MostraDetalhe);
+        AbrirFichaCommand = new RelayCommand<ProposicaoAssinada>(item => abrirFicha(item.Proposicao.Ficha));
         SelecionarGrupo(null);
     }
 
@@ -35,6 +39,16 @@ public sealed class GraficosProposicoesViewModel : ObservableObject
     public IReadOnlyList<TemaDoGrafico> Temas => _temas;
     public string TituloRecorte => TemaAtual?.NomeOficial ?? _grupo?.Nome ?? "Todos os temas";
     public ResultadoParticipacao Resultado => _resultado;
+    public IEnumerable<TotalParticipacaoParlamentar> Barras => _resultado.Linhas.Take(10);
+    private int PassoBarras => _resultado.Linhas.Count == 0 ? 1
+        : (int)Math.Ceiling(_resultado.Linhas[0].Participacoes / 5d);
+    public int TetoBarras => 5 * PassoBarras;
+    public IEnumerable<int> MarcasBarras => Enumerable.Range(1, 5).Select(posicao => posicao * PassoBarras);
+    public TotalParticipacaoParlamentar? Participante => _participante;
+    public bool MostraDetalhe => Participante is not null;
+    public bool MostraResumo => !MostraDetalhe;
+    public IReadOnlyList<ProposicaoAssinada> MateriasDoParticipante { get; private set; } = [];
+    public string ResumoDetalhe => $"{TituloRecorte} · {Quantidade(MateriasDoParticipante.Count, "proposição", "proposições")}";
     public bool TemParticipantes => _resultado.Total > 0;
     public bool MostraPizza => _formato == 0 && TemParticipantes;
     public bool MostraBarras => _formato == 1 && TemParticipantes;
@@ -56,20 +70,23 @@ public sealed class GraficosProposicoesViewModel : ObservableObject
 
     public string NotaFormato => _formato switch
     {
-        0 => "Até oito participantes em destaque. A fatia Demais reúne o restante.",
-        1 => "Até dez participantes com mais vínculos. A tabela mostra a lista completa.",
-        _ => "Um vínculo por parlamentar e matéria. Clique nos cabeçalhos para ordenar."
+        0 => "Clique em um nome da legenda. A fatia Demais reúne os outros participantes.",
+        1 => "Clique em um nome ou barra. A tabela mostra a lista completa.",
+        _ => "Clique no nome de um parlamentar para ver as matérias."
     };
 
     public RelayCommand<CartaoTemaProposicao> SelecionarGrupoCommand { get; }
     public RelayCommand TodosOsTemasCommand { get; }
+    public RelayCommand<TotalParticipacaoParlamentar> AbrirParticipanteCommand { get; }
+    public RelayCommand VoltarCommand { get; }
+    public RelayCommand<ProposicaoAssinada> AbrirFichaCommand { get; }
 
     public TemaDoGrafico? TemaAtual
     {
         get => _tema;
         set
         {
-            if (value is not null && SetProperty(ref _tema, value))
+            if (MostraResumo && value is not null && SetProperty(ref _tema, value))
             {
                 Recalcular();
             }
@@ -81,7 +98,7 @@ public sealed class GraficosProposicoesViewModel : ObservableObject
         get => _somentePl;
         set
         {
-            if (SetProperty(ref _somentePl, value))
+            if (MostraResumo && SetProperty(ref _somentePl, value))
             {
                 Recalcular();
             }
@@ -93,7 +110,7 @@ public sealed class GraficosProposicoesViewModel : ObservableObject
         get => _formato;
         set
         {
-            if (value is >= 0 and <= 2 && SetProperty(ref _formato, value))
+            if (MostraResumo && value is >= 0 and <= 2 && SetProperty(ref _formato, value))
             {
                 NotificarFormato();
             }
@@ -102,6 +119,11 @@ public sealed class GraficosProposicoesViewModel : ObservableObject
 
     private void SelecionarGrupo(CartaoTemaProposicao? grupo)
     {
+        if (MostraDetalhe)
+        {
+            return;
+        }
+
         _grupo = grupo;
         foreach (var cartao in _cartoes)
         {
@@ -121,11 +143,36 @@ public sealed class GraficosProposicoesViewModel : ObservableObject
     {
         _resultado = _analise.Consultar(_grupo?.Id, TemaAtual?.NomeOficial, SomentePl);
         OnPropertyChanged(nameof(Resultado));
+        OnPropertyChanged(nameof(Barras));
+        OnPropertyChanged(nameof(TetoBarras));
+        OnPropertyChanged(nameof(MarcasBarras));
         OnPropertyChanged(nameof(TituloRecorte));
         OnPropertyChanged(nameof(Resumo));
         OnPropertyChanged(nameof(Cobertura));
         OnPropertyChanged(nameof(Situacao));
         NotificarFormato();
+    }
+
+    private void AbrirParticipante(TotalParticipacaoParlamentar participante)
+    {
+        if (MostraResumo && _resultado.Linhas.Contains(participante))
+        {
+            MostrarParticipante(participante);
+        }
+    }
+
+    private void MostrarParticipante(TotalParticipacaoParlamentar? participante)
+    {
+        MateriasDoParticipante = participante?.Materias.OrderByDescending(item => item.Proposicao.Apresentacao)
+            .ThenBy(item => item.Proposicao.Identificacao, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(item => item.Proposicao.Id).ToArray() ?? [];
+        _participante = participante;
+        OnPropertyChanged(nameof(Participante));
+        OnPropertyChanged(nameof(MateriasDoParticipante));
+        OnPropertyChanged(nameof(ResumoDetalhe));
+        OnPropertyChanged(nameof(MostraDetalhe));
+        OnPropertyChanged(nameof(MostraResumo));
+        VoltarCommand.NotifyCanExecuteChanged();
     }
 
     private void NotificarFormato()

@@ -61,13 +61,32 @@ public sealed partial class MainWindowSmokeTests
             AguardarSenadoNaInterface(vm.GraficosProposicoesDeputadosCommand!.ExecuteAsync);
             Assert.IsNotNull(janelas.GraficoProposicoesAberto);
             Assert.IsFalse(janelas.GraficoProposicoesAberto.Senado);
-            Assert.AreEqual(2, janelas.GraficoProposicoesAberto.Consultar(null, null, somentePl: false).Total);
+            var resultadoCamara = janelas.GraficoProposicoesAberto.Consultar(null, null, somentePl: false);
+            Assert.AreEqual(2, resultadoCamara.Total);
+            var vinculoCamara = resultadoCamara.Linhas.Single().Materias.Single(item => item.Proposicao.Tipo == "PL");
+            Assert.AreEqual(1, vinculoCamara.Ordem);
+            Assert.AreEqual("www.camara.leg.br", vinculoCamara.Proposicao.Ficha.Host);
             AguardarSenadoNaInterface(vm.GraficosProposicoesSenadoresCommand!.ExecuteAsync);
             Assert.IsNotNull(janelas.GraficoProposicoesAberto);
             Assert.IsTrue(janelas.GraficoProposicoesAberto.Senado);
             Assert.AreEqual(0, janelas.GraficoProposicoesAberto.Consultar(null, null, somentePl: false).Total);
             Assert.AreEqual(0, legislativo.ConsultasSenado);
-            pessoas.SelectedIndex = 0;
+            janela.UpdateLayout();
+            var botoesContagem = DescendentesVisuais(pessoas).OfType<Button>().ToDictionary(botao => botao.Name);
+            var primeira = botoesContagem["AbrirPrimeiraAssinatura"];
+            var outras = botoesContagem["AbrirOutrasAssinaturas"];
+            var assinadas = botoesContagem["AbrirAssinadas"];
+            Assert.AreEqual("1", primeira.Content);
+            Assert.AreEqual("0", outras.Content);
+            primeira.Command.Execute(primeira.CommandParameter);
+            Assert.AreSame(pessoas.Items[0], pessoas.SelectedItem);
+            Assert.AreEqual("PLs em primeira assinatura", vm.ProposicoesDeputados.TituloMaterias);
+            Assert.HasCount(1, materias.Items);
+            Assert.AreEqual(1, ((ProposicaoAssinada)materias.Items[0]).Ordem);
+            outras.Command.Execute(outras.CommandParameter);
+            Assert.AreEqual("PLs em outras assinaturas", vm.ProposicoesDeputados.TituloMaterias);
+            Assert.IsEmpty(materias.Items);
+            assinadas.Command.Execute(assinadas.CommandParameter);
             Assert.HasCount(2, materias.Items);
             Assert.AreEqual(2, vm.ProposicoesDeputados.Selecionado?.Assinadas);
             vm.ProposicoesDeputados.SomentePl = true;
@@ -142,6 +161,45 @@ public sealed partial class MainWindowSmokeTests
         {
             janela.Close();
         }
+    });
+
+    [TestMethod]
+    public void ColunasDePlDoSenadoAtualizamRecorteEIdentificamOrdemIndisponivel() => ExecutarEmSta(() =>
+    {
+        const int ano = 2026;
+        var fonte = new ProposicoesDeTeste(ano);
+        var lista = fonte.ConsultarProposicoesAsync(43, ano, CancellationToken.None).GetAwaiter().GetResult();
+        var semOrdem = lista[0] with
+        {
+            Proposicao = lista[0].Proposicao with { Id = 9 },
+            DetalheConsultado = true
+        };
+        fonte.SalvarProposicoesSenado(ano, 43, new(DateTimeOffset.UtcNow, [.. lista, semOrdem]), CancellationToken.None);
+        using var vm = new ProposicoesViewModel(fonte, null, fonte, ano, _ => { });
+        AguardarSenadoNaInterface(() =>
+        {
+            vm.AlterarContexto(ano, ativo: true);
+            vm.DefinirCadastro([new(43, "Bia", "ABC", "SC")]);
+            return vm.ConsultaAtual;
+        });
+
+        var linha = vm.Parlamentares.Single();
+        Assert.AreEqual(3, linha.Assinadas);
+        Assert.AreEqual("—", linha.OutrasExibidas);
+        Assert.AreEqual(2, linha.PlsSemOrdem);
+        AguardarSenadoNaInterface(() =>
+        {
+            vm.MostrarOutrasAssinaturasCommand.Execute(linha);
+            return vm.ConsultaAtual;
+        });
+
+        Assert.AreEqual("1*", linha.OutrasExibidas);
+        Assert.AreEqual("0*", linha.PrimeiraExibida);
+        Assert.AreEqual(1, linha.PlsSemOrdem);
+        Assert.AreEqual(5, vm.Materias.Single().Proposicao.Id);
+        Assert.AreEqual(2, vm.Materias.Single().Ordem);
+        Assert.Contains("1 PL sem ordem disponível", vm.ResumoMaterias);
+        Assert.AreEqual("PL", string.Join(',', fonte.DetalhesConsultados));
     });
 
     [TestMethod]

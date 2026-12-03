@@ -82,8 +82,15 @@ public sealed partial class ProposicoesViewModel
         var importacao = _importacoesSenado[senador];
         var dados = importacao.Dados.Select(item => detalhes.GetValueOrDefault(item.Proposicao.Id, item)).ToArray();
         await SalvarSenadoAsync(ano, senador, importacao with { Dados = dados }, token);
+        _cadastro.FirstOrDefault(pessoa => pessoa.Id == senador)?.AtualizarContagens(dados, SomentePl);
         if (Selecionado?.Id != senador)
         {
+            return;
+        }
+
+        if (_recorteAssinaturas != RecorteAssinaturas.Todas)
+        {
+            MostrarMaterias();
             return;
         }
 

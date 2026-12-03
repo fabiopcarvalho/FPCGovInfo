@@ -94,8 +94,13 @@ public sealed partial class CamaraApiClient
 
     private async Task<Stream> AbrirArquivoAsync(string conjunto, int ano, CancellationToken token)
     {
-        var uri = new Uri(_httpClient.BaseAddress!, string.Create(CultureInfo.InvariantCulture,
-            $"/arquivos/{conjunto}/csv/{conjunto}-{ano}.csv"));
+        var arquivo = string.Create(CultureInfo.InvariantCulture, $"{conjunto}-{ano}");
+        return await AbrirArquivoAsync(conjunto, arquivo, token).ConfigureAwait(false);
+    }
+
+    private async Task<Stream> AbrirArquivoAsync(string conjunto, string arquivo, CancellationToken token)
+    {
+        var uri = new Uri(_httpClient.BaseAddress!, $"/arquivos/{conjunto}/csv/{arquivo}.csv");
         await WaitForRateLimitAsync(token).ConfigureAwait(false);
         using var resposta = await _httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
         resposta.EnsureSuccessStatusCode();
@@ -116,7 +121,7 @@ public sealed partial class CamaraApiClient
         var indices = colunas.Select(coluna => Array.IndexOf(cabecalho, coluna)).ToArray();
         if (indices.Contains(-1))
         {
-            throw new InvalidDataException("O arquivo de proposições da Câmara não contém as colunas esperadas.");
+            throw new InvalidDataException("O arquivo da Câmara não contém as colunas esperadas.");
         }
 
         while (!csv.EndOfData)
@@ -125,7 +130,7 @@ public sealed partial class CamaraApiClient
             var campos = LerCampos(csv);
             if (campos is null || campos.Length != cabecalho.Length)
             {
-                throw new InvalidDataException("Quantidade de campos inválida no arquivo de proposições.");
+                throw new InvalidDataException("Quantidade de campos inválida no arquivo da Câmara.");
             }
 
             yield return indices.Select(indice => campos[indice]).ToArray();
@@ -140,7 +145,7 @@ public sealed partial class CamaraApiClient
         }
         catch (MalformedLineException erro)
         {
-            throw new InvalidDataException($"Linha {csv.ErrorLineNumber} malformada no arquivo de proposições.", erro);
+            throw new InvalidDataException($"Linha {csv.ErrorLineNumber} malformada no arquivo da Câmara.", erro);
         }
     }
 

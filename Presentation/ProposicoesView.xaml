@@ -1,6 +1,7 @@
 <UserControl x:Class="FPCGovInfo.Presentation.ProposicoesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:FPCGovInfo.Presentation">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -8,6 +9,17 @@
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolVisibility" />
             <CollectionViewSource x:Key="CadastroOrdenavel" Source="{Binding Parlamentares}" IsLiveSortingRequested="True" />
+            <Style x:Key="ContagemClicavel" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                <Setter Property="HorizontalAlignment" Value="Right" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="0,0,4,0" />
+                <Setter Property="Padding" Value="8,0" />
+                <Setter Property="MinHeight" Value="25" />
+                <Setter Property="MinWidth" Value="42" />
+            </Style>
             <Style x:Key="TextoComDescricao" TargetType="TextBlock" BasedOn="{StaticResource LedgerText}">
                 <Setter Property="ToolTip">
                     <Setter.Value>
@@ -27,6 +39,16 @@
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
+    <TabControl>
+        <TabControl.Template>
+            <ControlTemplate TargetType="TabControl">
+                <DockPanel>
+                    <TabPanel DockPanel.Dock="Top" IsItemsHost="True" Margin="0,0,0,8" />
+                    <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                </DockPanel>
+            </ControlTemplate>
+        </TabControl.Template>
+        <TabItem Header="Assinaturas" Style="{StaticResource WorkspaceTab}">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="2*" MinHeight="152" />
@@ -45,7 +67,7 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <CheckBox Margin="0,0,16,0" VerticalAlignment="Center" Content="Só projetos de lei (PL)"
                                   IsChecked="{Binding SomentePl}"
-                                  ToolTip="Aplica o mesmo recorte à coluna Assinadas e à lista de proposições." />
+                                  ToolTip="Restringe Assinadas aos PLs. As duas colunas de ordem já contam apenas PLs." />
                         <Label Content="_Buscar" Target="{Binding ElementName=BuscaParlamentar}"
                                Padding="0,0,6,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
                         <TextBox x:Name="BuscaParlamentar" Width="195" Style="{StaticResource SearchBox}" AutomationProperties.Name="Buscar parlamentar"
@@ -60,8 +82,39 @@
                         <DataGridTextColumn Header="Nome" Width="*" MinWidth="180" Binding="{Binding Nome}" ElementStyle="{StaticResource LedgerText}" />
                         <DataGridTextColumn Header="Partido" Width="145" Binding="{Binding Partido}" ElementStyle="{StaticResource LedgerText}" />
                         <DataGridTextColumn Header="UF" Width="64" Binding="{Binding Uf}" ElementStyle="{StaticResource LedgerCenter}" />
-                        <DataGridTextColumn Header="Assinadas" Width="126" SortMemberPath="Assinadas"
-                                            Binding="{Binding Assinadas, TargetNullValue=—}" ElementStyle="{StaticResource LedgerNumber}" />
+                        <DataGridTemplateColumn Header="Assinadas" Width="102" SortMemberPath="Assinadas">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button x:Name="AbrirAssinadas" Style="{StaticResource ContagemClicavel}"
+                                            Content="{Binding Assinadas, TargetNullValue=—}" ContentStringFormat="{}{0:N0}"
+                                            ToolTip="Ver as matérias da contagem Assinadas."
+                                            Command="{Binding DataContext.MostrarAssinadasCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="PLs em primeira assinatura" Width="178" SortMemberPath="PlsPrimeiraAssinatura">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button x:Name="AbrirPrimeiraAssinatura" Style="{StaticResource ContagemClicavel}"
+                                            Content="{Binding PrimeiraExibida}"
+                                            ToolTip="Ver PLs na 1ª assinatura. * Contagem parcial. — Dado indisponível."
+                                            Command="{Binding DataContext.MostrarPrimeiraAssinaturaCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="PLs em outras assinaturas" Width="177" SortMemberPath="PlsOutrasAssinaturas">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button x:Name="AbrirOutrasAssinaturas" Style="{StaticResource ContagemClicavel}"
+                                            Content="{Binding OutrasExibidas}"
+                                            ToolTip="Ver PLs da 2ª assinatura em diante. * Contagem parcial. — Dado indisponível."
+                                            Command="{Binding DataContext.MostrarOutrasAssinaturasCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
                 <TextBlock Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"
@@ -107,9 +160,9 @@
                                 ToolTip="{Binding AjudaAtualizar}" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="Proposições com assinatura" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="{Binding Selecionado.Nome, FallbackValue='Selecione um parlamentar'}"
-                                   Style="{StaticResource MutedText}" />
+                        <TextBlock Text="{Binding TituloMaterias}" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="{Binding ResumoMaterias}" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding ResumoMaterias}" />
                     </StackPanel>
                 </DockPanel>
                 <DataGrid x:Name="Materias" Grid.Row="1" Style="{StaticResource LedgerGrid}" RowHeight="33"
@@ -151,4 +204,18 @@
             <TextBlock Text="{Binding Fonte}" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Fonte}" />
         </DockPanel>
     </Grid>
+        </TabItem>
+        <TabItem x:Name="AbaAtuacaoLegislativa" Header="Atuação legislativa" IsSelected="{Binding Atuacao.Aberto, Mode=TwoWay}">
+            <TabItem.Style>
+                <Style TargetType="TabItem" BasedOn="{StaticResource WorkspaceTab}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Atuacao}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TabItem.Style>
+            <local:AtuacaoLegislativaView x:Name="PainelAtuacao" DataContext="{Binding Atuacao}" />
+        </TabItem>
+    </TabControl>
 </UserControl>

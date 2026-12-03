@@ -1,3 +1,5 @@
+using System.IO;
+
 using FPCGovInfo.Api;
 using FPCGovInfo.Models;
 
@@ -22,26 +24,8 @@ public sealed partial class ProposicoesViewModel
     {
         await GarantirCacheLidoAsync(ano, token);
 
-        for (var i = 0; i < cadastro.Length; i++)
-        {
-            token.ThrowIfCancellationRequested();
-            var pessoa = cadastro[i];
-            if (_importacoesSenado.ContainsKey(pessoa.Id))
-            {
-                continue;
-            }
-
-            Mensagem = $"Proposições · {i + 1}/{cadastro.Length} senadores · {pessoa.Nome}";
-            try
-            {
-                await AtualizarListaSenadoAsync(api, ano, pessoa.Id, token);
-            }
-            catch (Exception erro) when (FalhaEmRegistroDoSenado(erro))
-            {
-                token.ThrowIfCancellationRequested();
-                // A lista segue pendente para a próxima execução.
-            }
-        }
+        await CarregarListasPendentesSenadoAsync(api, ano, cadastro.Select(pessoa => pessoa.Id).ToArray(),
+            progresso => Mensagem = progresso, token);
 
         var disponiveis = cadastro.Where(pessoa => _importacoesSenado.ContainsKey(pessoa.Id)).ToArray();
         var processos = new Dictionary<int, DetalheProposicaoSenado?>();
@@ -58,6 +42,60 @@ public sealed partial class ProposicoesViewModel
         return disponiveis.Length == cadastro.Length && semDetalhe == 0
             ? $"Carga concluída para {disponiveis.Length} senadores."
             : $"Listas disponíveis para {disponiveis.Length}/{cadastro.Length} senadores · {semDetalhe} vínculos com detalhe pendente.";
+    }
+
+    internal async Task<int[]?> PrepararAssinaturasParaAtuacaoAsync(int ano, int[] cadastro, Action<string> informar,
+        CancellationToken token)
+    {
+        await ConsultaAtual.WaitAsync(token);
+        await GarantirCacheLidoAsync(ano, token);
+        token.ThrowIfCancellationRequested();
+        if (_senado is { } senado)
+        {
+            await CarregarListasPendentesSenadoAsync(senado, ano, cadastro, informar, token);
+            return cadastro.Where(_importacoesSenado.ContainsKey).ToArray();
+        }
+
+        if (_importacaoCamara is null)
+        {
+            informar("Assinaturas · Carregando os arquivos anuais da Câmara…");
+            await CarregarAsync(ano, null, atualizar: false, token);
+        }
+
+        if (_importacaoCamara is null)
+        {
+            throw new InvalidDataException("As assinaturas da Câmara estão indisponíveis para este ano-base.");
+        }
+
+        return null;
+    }
+
+    private async Task CarregarListasPendentesSenadoAsync(IProposicoesSenadoApi api, int ano, int[] cadastro,
+        Action<string> informar, CancellationToken token)
+    {
+        var pendentes = cadastro.Where(id => !_importacoesSenado.ContainsKey(id)).ToArray();
+        var nomes = _cadastro.DistinctBy(item => item.Id).ToDictionary(item => item.Id, item => item.Nome);
+        var consultados = cadastro.Length - pendentes.Length;
+        for (var i = 0; i < pendentes.Length; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            var id = pendentes[i];
+            informar($"Assinaturas · {consultados + i + 1}/{cadastro.Length} senadores · {nomes.GetValueOrDefault(id)}");
+            try
+            {
+                await AtualizarListaSenadoAsync(api, ano, id, token);
+            }
+            catch (Exception erro) when (FalhaEmRegistroDoSenado(erro))
+            {
+                token.ThrowIfCancellationRequested();
+                // A lista segue pendente para a próxima execução.
+            }
+
+            if (i + 1 < pendentes.Length)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(180), token);
+            }
+        }
     }
 
     private void CancelarPeloUsuario()

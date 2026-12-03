@@ -17,7 +17,7 @@ Registro criado em 25 de novembro de 2026.
 
 Foi preferido o provedor ADO.NET leve ao EF Core nesta etapa: o esquema é pequeno, as consultas precisam ser explícitas e valores `decimal` possuem limitações de tradução no provedor EF Core para SQLite. A decisão pode ser revisada quando o domínio crescer, mas modelos de UI não devem virar entidades de persistência.
 
-## Esquema versão 6
+## Esquema versão 7
 
 - `deputados`: identidade da Câmara, dados correntes, marcador `is_current` e situação de consulta em `despesas_status`.
 - `despesas`: relação por `deputado_id`, período, documento, fornecedor, valores e restituições.
@@ -28,7 +28,8 @@ Foi preferido o provedor ADO.NET leve ao EF Core nesta etapa: o esquema é peque
 - `despesas_senado`: lançamentos identificados por `(ano, id)`, com competência, emissão, fornecedor, documento, detalhamento e reembolso em centavos. O índice cobre ano, código do senador e mês. Os lançamentos dos senadores fora do cadastro em exercício continuam disponíveis no banco.
 - `ceaps_importacoes`: ano e data da coleta em UTC.
 - `proposicoes_importacoes`: publicação JSON tipada independente das despesas, com data da consulta e chave `(casa, ano, parlamentar_id)`. O valor `0` identifica a carga anual da Câmara. A carga do Senado usa o código oficial do senador, inclusive para respostas vazias. O detalhe acrescenta temas, ordem e a marca `DetalheConsultado` ao registro da matéria. Publicações anteriores sem a marca entram como pendentes, sem migração do esquema.
-- `PRAGMA user_version = 6`: a migração acrescenta a tabela de proposições e preserva despesas, cadastros e metadados. A versão 5 acrescentou a chave anual ao cadastro do Senado.
+- `atuacao_importacoes` guarda cada publicação de atuação por Casa, ano, indicador e parlamentar. O ID zero representa uma carga geral. Em desfechos do Senado, o snapshot também guarda os códigos cuja lista de assinaturas foi consultada.
+- `PRAGMA user_version = 7` acrescenta a tabela de atuação. A versão 6 acrescentou proposições e a versão 5 acrescentou a chave anual ao cadastro do Senado. Cada migração preserva as tabelas anteriores.
 
 Índices cobrem o retrato atual por nome, UF/partido, despesas por deputado/período, tipo e CNPJ/CPF do fornecedor. Isso prepara filtros e agregações futuras, mas a busca atual de 513 deputados ainda ocorre em memória; mover análises e rankings para SQL será uma etapa de produto separada.
 

@@ -25,6 +25,8 @@
 - Versão de esquema explícita e recusa de downgrade silencioso.
 - Testes de contrato sem rede e comando único de verificação.
 
+Em **Atuação legislativa**, o resultado anual só é publicado depois de ler toda a fonte. A carga por parlamentar salva cada resposta individual. **Completar cadastro** retoma os IDs de um indicador. **Carregar todos os indicadores** percorre a Casa e o ano-base, prepara as assinaturas necessárias e atualiza os desfechos quando a cobertura se amplia. O cancelamento ou HTTP 429 interrompe novas consultas e preserva o que já foi salvo. [Cobertura por indicador](references/atuacao-legislativa.md#carga-e-cache).
+
 ## Observabilidade
 
 O aplicativo ainda não possui logging estruturado. Até sua introdução, falhas acionáveis aparecem na UI e exceções inesperadas não devem ser engolidas. Não registre conteúdo completo do cache, CPF/CNPJ ou e-mails sem uma política explícita.
@@ -32,6 +34,8 @@ O aplicativo ainda não possui logging estruturado. Até sua introdução, falha
 ## Recuperação manual
 
 Se `scripts/run.ps1` falhar com `MSB3027` ou `MSB3021` e o build indicar que `FPCGovInfo.exe` está em uso, a instância aberta está bloqueando a cópia do executável Debug. Use a janela existente ou feche-a antes de rodar o script novamente. O console SQLite em modo somente leitura pode permanecer aberto.
+
+Se o build Debug indicar que `obj/Debug/<framework>/App.baml` ou `ref/FPCGovInfo.dll` está ausente e listar várias classes da própria aplicação como desconhecidas no XAML, verifique primeiro os artefatos intermediários. Em 02/12/2026, o build Debug regenerou os dois arquivos e resolveu as referências com o código da aplicação intacto. Para reproduzir a recuperação, use **Recompilar Solução** no Visual Studio ou rode `dotnet build FPCGovInfo.sln -c Debug -t:Rebuild` na raiz. Use a saída do build para confirmar se ainda existe erro de compilação.
 
 Ao ver “limite da Câmara” ao atualizar a lista ou ao consultar despesas individuais antes da primeira importação, aguarde antes de repetir a consulta da API. O botão **Carregar despesas** usa o arquivo anual da CEAP em um endereço separado.
 

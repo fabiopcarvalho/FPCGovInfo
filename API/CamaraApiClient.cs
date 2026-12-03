@@ -7,7 +7,7 @@ using FPCGovInfo.Models;
 
 namespace FPCGovInfo.Api;
 
-public sealed partial class CamaraApiClient : ICamaraApiClient
+public sealed partial class CamaraApiClient : IAtuacaoCamaraApi
 {
     private const int MaximumPagesPerRequest = 1_000;
     private static readonly TimeSpan DefaultRetryDelay = TimeSpan.FromSeconds(5);

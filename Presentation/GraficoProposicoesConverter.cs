@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Windows.Data;
+using System.Windows.Media;
 
+using FPCGovInfo.Models;
 using FPCGovInfo.Services;
 
 using LiveChartsCore;
@@ -29,55 +31,37 @@ public sealed class GraficoProposicoesConverter : IValueConverter
             return null;
         }
 
-        if (parameter as string == "Pizza")
+        var pontos = resultado.Linhas.Take(8).Select((item, i) => new FatiaProposicoes(item.Nome, item.Participacoes,
+            CorLegenda(Cores[i]), item)).ToList();
+        var demais = resultado.Total - pontos.Sum(item => item.Total);
+        if (demais > 0)
         {
-            var pontos = resultado.Linhas.Take(8).Select(item => (item.Nome, item.Participacoes)).ToList();
-            var demais = resultado.Total - pontos.Sum(item => item.Participacoes);
-            if (demais > 0)
-            {
-                pontos.Add(("Demais participantes", demais));
-            }
-
-            return new GraficoPizzaDespesas(pontos.Select((item, indice) => (ISeries)new PieSeries<double>
-            {
-                Name = Resumir(item.Nome),
-                Values = [item.Participacoes],
-                InnerRadius = 46,
-                Fill = new SolidColorPaint(Cores[indice]),
-                Stroke = new SolidColorPaint(SKColor.Parse("#17222C"), 2),
-                DataLabelsPaint = new SolidColorPaint(SKColor.Parse("#10171E")),
-                DataLabelsSize = 12,
-                DataLabelsPosition = PolarLabelsPosition.Middle,
-                DataLabelsFormatter = _ => (double)item.Participacoes / resultado.Total >= 0.08
-                    ? ((double)item.Participacoes / resultado.Total).ToString("P0", Brasil) : string.Empty,
-                ToolTipLabelFormatter = _ => string.Create(Brasil, $"{item.Nome} · {item.Participacoes:N0} participações")
-            }).ToArray());
+            pontos.Add(new FatiaProposicoes("Demais participantes", demais, CorLegenda(Cores[8]), null));
         }
 
-        var ordenadas = resultado.Linhas.Take(10).Reverse().ToArray();
-        return new GraficoCartesianoDespesas([new RowSeries<double>
+        var series = pontos.Select((item, indice) => (ISeries)new PieSeries<double>
         {
-            Name = "Participações", Values = ordenadas.Select(item => (double)item.Participacoes).ToArray(),
-            MaxBarWidth = 31, Fill = new SolidColorPaint(Cores[0]),
-            XToolTipLabelFormatter = point => ordenadas[point.Index].Participacoes.ToString("N0", Brasil),
-            YToolTipLabelFormatter = point => ordenadas[point.Index].Nome
-        }],
-        [new Axis
-        {
-            MinLimit = 0, MinStep = 1, Labeler = valor => valor.ToString("N0", Brasil), TextSize = 12,
-            LabelsPaint = new SolidColorPaint(SKColor.Parse("#B0C0CD")),
-            SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#344754"), 1)
-        }],
-        [new Axis
-        {
-            Labels = ordenadas.Select(item => Resumir(item.Nome)).ToArray(), TextSize = 12,
-            LabelsPaint = new SolidColorPaint(SKColor.Parse("#B0C0CD")), ShowSeparatorLines = false,
-            MinStep = 1, ForceStepToMin = true
-        }]);
+            Name = item.Nome,
+            Values = [item.Total],
+            InnerRadius = 46,
+            Fill = new SolidColorPaint(Cores[indice]),
+            Stroke = new SolidColorPaint(SKColor.Parse("#17222C"), 2),
+            DataLabelsPaint = new SolidColorPaint(SKColor.Parse("#10171E")),
+            DataLabelsSize = 12,
+            DataLabelsPosition = PolarLabelsPosition.Middle,
+            DataLabelsFormatter = _ => (double)item.Total / resultado.Total >= 0.08
+                ? ((double)item.Total / resultado.Total).ToString("P0", Brasil) : string.Empty,
+            ToolTipLabelFormatter = _ => string.Create(Brasil, $"{item.Nome} · {item.Total:N0}")
+        }).ToArray();
+        return new GraficoPizzaProposicoes(series, pontos);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 
-    private static string Resumir(string nome) => nome.Length > 22 ? $"{nome[..21]}…" : nome;
+    private static SolidColorBrush CorLegenda(SKColor cor) => new(Color.FromRgb(cor.Red, cor.Green, cor.Blue));
 }
+
+public sealed record GraficoPizzaProposicoes(ISeries[] Series, IReadOnlyList<FatiaProposicoes> Legenda) : GraficoVisualDespesas(Series);
+
+public sealed record FatiaProposicoes(string Nome, int Total, Brush Cor, TotalParticipacaoParlamentar? Participante);

@@ -24,6 +24,7 @@ public sealed partial class ProposicoesViewModel : ObservableObject, IDisposable
     private ProposicaoAssinada? _materia;
     private string _busca = string.Empty;
     private bool _somentePl;
+    private RecorteAssinaturas _recorteAssinaturas;
     private bool _ativo;
     private int _ano;
     private bool _cacheLido;
@@ -48,18 +49,25 @@ public sealed partial class ProposicoesViewModel : ObservableObject, IDisposable
         CarregarTodosSenadoresCommand = new RelayCommand(CarregarTodosSenadores, () =>
             Senado && _ativo && _ano <= _anoCivil && _cadastro.Length > 0 && !Ocupado);
         AbrirFichaCommand = new RelayCommand<ProposicaoAssinada>(item => abrirFicha(item.Proposicao.Ficha));
+        MostrarAssinadasCommand = new RelayCommand<ParlamentarProposicoes>(pessoa =>
+            SelecionarParlamentar(pessoa, RecorteAssinaturas.Todas));
+        MostrarPrimeiraAssinaturaCommand = new RelayCommand<ParlamentarProposicoes>(pessoa =>
+            SelecionarParlamentar(pessoa, RecorteAssinaturas.Primeira));
+        MostrarOutrasAssinaturasCommand = new RelayCommand<ParlamentarProposicoes>(pessoa =>
+            SelecionarParlamentar(pessoa, RecorteAssinaturas.Outras));
     }
 
     public bool Senado => _senado is not null;
+    public AtuacaoLegislativaViewModel? Atuacao { get; private set; }
     public string TituloCadastro => Senado ? "Senadores do ano-base" : "Deputados federais";
     public string RotuloAtualizar => Senado ? "Atualizar selecionado" : "Atualizar Câmara";
     public string AjudaAtualizar => Senado ? "Reconsulta as proposições do senador selecionado."
         : "Importa os arquivos anuais de proposições, autores e temas da Câmara.";
     private bool PodeConsultar => _ativo && _ano <= _anoCivil && (!Senado || Selecionado is not null);
-    private bool HaDetalhesPendentes => _materias.Any(item => !item.DetalheConsultado);
+    private bool HaDetalhesPendentes => MateriasParaConsultar().Any(item => !item.DetalheConsultado);
 
     public string Fonte => Senado
-        ? "API oficial do Senado · Ano da matéria · — indica dado ainda sem consulta"
+        ? "API oficial do Senado · Ano da matéria · — Dado indisponível · * Contagem parcial"
         : "Arquivos anuais da Câmara · Ano de apresentação · Contagem no cadastro exibido" +
           (_materiasSemCorrespondencia == 0 ? string.Empty : string.Create(Brasil,
               $" · Cobertura parcial ({_materiasSemCorrespondencia:N0} IDs ausentes no CSV de proposições)"));
@@ -129,17 +137,27 @@ public sealed partial class ProposicoesViewModel : ObservableObject, IDisposable
         get => _selecionado;
         set
         {
-            if (!SetProperty(ref _selecionado, value))
+            if (!ReferenceEquals(_selecionado, value))
             {
-                return;
+                SelecionarParlamentar(value, RecorteAssinaturas.Todas);
             }
+        }
+    }
 
-            MostrarMaterias();
-            AtualizarCommand.NotifyCanExecuteChanged();
-            if (Senado && _ativo && !_cargaGeral)
-            {
-                Consultar();
-            }
+    private void SelecionarParlamentar(ParlamentarProposicoes? pessoa, RecorteAssinaturas recorte)
+    {
+        var mudouRecorte = _recorteAssinaturas != recorte;
+        _recorteAssinaturas = recorte;
+        if (!SetProperty(ref _selecionado, pessoa, nameof(Selecionado)) && !mudouRecorte)
+        {
+            return;
+        }
+
+        MostrarMaterias();
+        AtualizarCommand.NotifyCanExecuteChanged();
+        if (Senado && _ativo && !_cargaGeral)
+        {
+            Consultar();
         }
     }
 
@@ -157,11 +175,25 @@ public sealed partial class ProposicoesViewModel : ObservableObject, IDisposable
 
     public string AvisoDetalhe => Materia?.AutoriaParcial == true ? "A lista estruturada de autores está incompleta." : string.Empty;
 
+    public string TituloMaterias => _recorteAssinaturas switch
+    {
+        RecorteAssinaturas.Primeira => "PLs em primeira assinatura",
+        RecorteAssinaturas.Outras => "PLs em outras assinaturas",
+        _ => "Proposições com assinatura"
+    };
+
+    public string ResumoMaterias => Selecionado is not { } pessoa ? "Selecione um parlamentar"
+        : _recorteAssinaturas == RecorteAssinaturas.Todas ? pessoa.Nome
+        : string.Create(Brasil, $"{pessoa.Nome} · {_materias.Count:N0} {(_materias.Count == 1 ? "PL" : "PLs")}") +
+          (pessoa.PlsSemOrdem > 0 ? $" · {pessoa.AvisoOrdemPl}" : string.Empty);
+
     public string EstadoMaterias => (Ocupado, Selecionado, _materias.Count) switch
     {
         (true, _, _) or (_, _, > 0) => string.Empty,
         (_, null, _) => "Selecione um parlamentar para ver as proposições.",
         (_, { Assinadas: null }, _) => "Consulta ainda indisponível para este parlamentar.",
+        (_, { PlsSemOrdem: > 0 }, _) when _recorteAssinaturas != RecorteAssinaturas.Todas =>
+            "Nenhum PL com essa ordem confirmada. Há assinaturas com ordem indisponível.",
         _ => "Nenhuma proposição no recorte selecionado."
     };
 
@@ -170,6 +202,9 @@ public sealed partial class ProposicoesViewModel : ObservableObject, IDisposable
     public RelayCommand CarregarTemasCommand { get; }
     public RelayCommand CarregarTodosSenadoresCommand { get; }
     public RelayCommand<ProposicaoAssinada> AbrirFichaCommand { get; }
+    public RelayCommand<ParlamentarProposicoes> MostrarAssinadasCommand { get; }
+    public RelayCommand<ParlamentarProposicoes> MostrarPrimeiraAssinaturaCommand { get; }
+    public RelayCommand<ParlamentarProposicoes> MostrarOutrasAssinaturasCommand { get; }
     internal Task ConsultaAtual { get; private set; } = Task.CompletedTask;
 
     internal void AlterarContexto(int ano, bool ativo)
@@ -193,6 +228,7 @@ public sealed partial class ProposicoesViewModel : ObservableObject, IDisposable
         }
 
         _ativo = ativo;
+        Atuacao?.AlterarContexto(ano, ativo);
         AtualizarCommand.NotifyCanExecuteChanged();
         CarregarTemasCommand.NotifyCanExecuteChanged();
         CarregarTodosSenadoresCommand.NotifyCanExecuteChanged();
@@ -210,6 +246,7 @@ public sealed partial class ProposicoesViewModel : ObservableObject, IDisposable
         }
 
         _cadastro = pessoas;
+        Atuacao?.DefinirCadastro(pessoas);
         CarregarTodosSenadoresCommand.NotifyCanExecuteChanged();
         AtualizarContagens();
         FiltrarCadastro();
@@ -221,12 +258,14 @@ public sealed partial class ProposicoesViewModel : ObservableObject, IDisposable
     private void FiltrarCadastro()
     {
         var id = Selecionado?.Id;
+        var recorte = _recorteAssinaturas;
         var busca = Busca.Trim();
         _parlamentares = _cadastro.Where(pessoa => new[] { pessoa.Nome, pessoa.Partido, pessoa.Uf }
             .Any(campo => Brasil.CompareInfo.IndexOf(campo, busca, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0))
             .ToArray();
         OnPropertyChanged(nameof(Parlamentares));
-        Selecionado = _parlamentares.FirstOrDefault(pessoa => pessoa.Id == id);
+        var selecionado = _parlamentares.FirstOrDefault(pessoa => pessoa.Id == id);
+        SelecionarParlamentar(selecionado, selecionado is null ? RecorteAssinaturas.Todas : recorte);
     }
 
     private IEnumerable<ProposicaoAssinada>? ProposicoesDe(int id) => Senado
@@ -236,23 +275,40 @@ public sealed partial class ProposicoesViewModel : ObservableObject, IDisposable
     private IEnumerable<ProposicaoAssinada> FiltrarTipo(IEnumerable<ProposicaoAssinada> materias) => SomentePl
         ? materias.Where(item => item.Proposicao.Tipo == "PL") : materias;
 
+    private IEnumerable<ProposicaoAssinada> MateriasParaConsultar()
+    {
+        if (Selecionado is not { } pessoa || ProposicoesDe(pessoa.Id) is not { } dados)
+        {
+            return [];
+        }
+
+        return _recorteAssinaturas == RecorteAssinaturas.Todas ? FiltrarTipo(dados)
+            : dados.Where(item => item.Proposicao.Tipo == "PL");
+    }
+
     private void AtualizarContagens()
     {
         foreach (var pessoa in _cadastro)
         {
-            pessoa.Assinadas = ProposicoesDe(pessoa.Id) is { } dados ? FiltrarTipo(dados).Count() : null;
+            pessoa.AtualizarContagens(ProposicoesDe(pessoa.Id), SomentePl);
         }
     }
 
     private void MostrarMaterias()
     {
         var id = Materia?.Proposicao.Id;
-        _materias = Selecionado is { } pessoa && ProposicoesDe(pessoa.Id) is { } dados
-            ? new ObservableCollection<ProposicaoAssinada>(FiltrarTipo(dados)
-                .OrderByDescending(item => item.Proposicao.Apresentacao)
-                .ThenBy(item => item.Proposicao.Identificacao, StringComparer.CurrentCulture))
-            : [];
+        var dados = MateriasParaConsultar();
+        var recorte = _recorteAssinaturas switch
+        {
+            RecorteAssinaturas.Primeira => dados.Where(item => item.Ordem == 1),
+            RecorteAssinaturas.Outras => dados.Where(item => item.Ordem > 1),
+            _ => dados
+        };
+        _materias = new ObservableCollection<ProposicaoAssinada>(recorte.OrderByDescending(item => item.Proposicao.Apresentacao)
+            .ThenBy(item => item.Proposicao.Identificacao, StringComparer.CurrentCulture));
         OnPropertyChanged(nameof(Materias));
+        OnPropertyChanged(nameof(TituloMaterias));
+        OnPropertyChanged(nameof(ResumoMaterias));
         OnPropertyChanged(nameof(EstadoMaterias));
         OnPropertyChanged(nameof(Referencia));
         CarregarTemasCommand.NotifyCanExecuteChanged();
@@ -268,8 +324,25 @@ public sealed partial class ProposicoesViewModel : ObservableObject, IDisposable
         Mensagem = string.Empty;
     }
 
-    public void Dispose() => Cancelar();
+    internal void ConfigurarAtuacao(AtuacaoLegislativaViewModel atuacao)
+    {
+        Atuacao = atuacao;
+        OnPropertyChanged(nameof(Atuacao));
+    }
+
+    public void Dispose()
+    {
+        Cancelar();
+        Atuacao?.Dispose();
+    }
 
     private static bool FalhaDeDados(Exception erro) =>
         erro is IOException or InvalidDataException or HttpRequestException or JsonException or UnauthorizedAccessException or OperationCanceledException;
+
+    private enum RecorteAssinaturas
+    {
+        Todas,
+        Primeira,
+        Outras
+    }
 }

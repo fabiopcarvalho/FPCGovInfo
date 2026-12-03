@@ -19,12 +19,14 @@ public sealed class AnaliseProposicoes
         ParlamentaresComConsulta = parlamentaresComConsulta;
         MateriasSemCorrespondencia = materiasSemCorrespondencia;
         _cadastro = cadastro.DistinctBy(pessoa => pessoa.Id).ToDictionary(pessoa => pessoa.Id);
-        var materias = vinculadas.Where(item => _cadastro.ContainsKey(item.ParlamentarId)).GroupBy(item => item.ProposicaoId);
+        var materias = vinculadas.Where(item => _cadastro.ContainsKey(item.ParlamentarId))
+            .GroupBy(item => item.Vinculo.Proposicao.Id);
         var grupoPorTema = new Dictionary<string, int>(ComparadorTemas);
         var catalogo = new List<Materia>();
         foreach (var materia in materias)
         {
-            var temas = materia.SelectMany(item => item.Temas.Split(" · ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            var temas = materia.SelectMany(item => item.Vinculo.Proposicao.Temas.Split(" · ",
+                    StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                 .Distinct(ComparadorTemas).ToArray();
             foreach (var tema in temas)
             {
@@ -34,9 +36,18 @@ public sealed class AnaliseProposicoes
                 }
             }
 
-            catalogo.Add(new Materia(materia.First().Tipo, temas, temas.Select(tema => grupoPorTema[tema]).Distinct().ToArray(),
-                materia.Select(item => item.ParlamentarId).Distinct().ToArray(),
-                temas.Length == 0 && materia.All(item => item.ClassificacaoPendente)));
+            var classificacao = string.Join(" · ", temas);
+            var autores = materia.GroupBy(vinculo => vinculo.ParlamentarId)
+                .Select(grupo =>
+                {
+                    var original = grupo.OrderByDescending(item => item.Vinculo.DetalheConsultado).First();
+                    var assinado = original.Vinculo;
+                    return assinado.Proposicao.Temas == classificacao ? original
+                        : original with { Vinculo = assinado with { Proposicao = assinado.Proposicao with { Temas = classificacao } } };
+                }).ToArray();
+            catalogo.Add(new Materia(materia.First().Vinculo.Proposicao.Tipo, temas,
+                temas.Select(tema => grupoPorTema[tema]).Distinct().ToArray(), autores,
+                senado && temas.Length == 0 && materia.All(item => !item.Vinculo.DetalheConsultado)));
         }
 
         _materias = catalogo.ToArray();
@@ -55,7 +66,7 @@ public sealed class AnaliseProposicoes
 
     public ResultadoParticipacao Consultar(int? grupo, string? tema, bool somentePl)
     {
-        var totais = new Dictionary<int, int>();
+        var totais = new Dictionary<int, List<ProposicaoAssinada>>();
         var pendentes = 0;
         var semTema = 0;
         foreach (var materia in _materias)
@@ -80,22 +91,24 @@ public sealed class AnaliseProposicoes
                 continue;
             }
 
-            foreach (var id in materia.Autores)
+            foreach (var autor in materia.Autores)
             {
-                totais[id] = totais.GetValueOrDefault(id) + 1;
+                if (!totais.TryGetValue(autor.ParlamentarId, out var registros))
+                {
+                    registros = [];
+                    totais.Add(autor.ParlamentarId, registros);
+                }
+
+                registros.Add(autor.Vinculo);
             }
         }
 
-        var linhas = totais.Select(total =>
-            {
-                var pessoa = _cadastro[total.Key];
-                return new TotalParticipacaoParlamentar(pessoa.Nome, pessoa.Partido, pessoa.Uf, total.Value);
-            })
+        var linhas = totais.Select(total => new TotalParticipacaoParlamentar(_cadastro[total.Key], total.Value))
             .OrderByDescending(item => item.Participacoes).ThenBy(item => item.Nome, OrdemPt).ToArray();
         return new ResultadoParticipacao(linhas, linhas.Sum(item => item.Participacoes), pendentes, semTema);
     }
 
-    private sealed record Materia(string Tipo, string[] Temas, int[] Grupos, int[] Autores, bool Pendente);
+    private sealed record Materia(string Tipo, string[] Temas, int[] Grupos, ParticipacaoProposicao[] Autores, bool Pendente);
 }
 
 public sealed record GrupoTematico(int Id, string Nome, IReadOnlyList<string> Temas);

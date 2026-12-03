@@ -7,7 +7,7 @@ namespace FPCGovInfo.Services;
 
 internal static class SqliteCacheSchema
 {
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     public static void Initialize(SqliteConnection connection)
     {
@@ -103,6 +103,21 @@ internal static class SqliteCacheSchema
                     PRIMARY KEY (casa, ano, parlamentar_id)
                 );
                 PRAGMA user_version = 6;
+                """, transaction);
+        }
+
+        if (version < 7)
+        {
+            Execute(connection, """
+                CREATE TABLE atuacao_importacoes (
+                    casa TEXT NOT NULL CHECK (casa IN ('CD', 'SF')),
+                    ano INTEGER NOT NULL,
+                    indicador INTEGER NOT NULL,
+                    parlamentar_id INTEGER NOT NULL,
+                    dados_json TEXT NOT NULL,
+                    PRIMARY KEY (casa, ano, indicador, parlamentar_id)
+                );
+                PRAGMA user_version = 7;
                 """, transaction);
         }
 

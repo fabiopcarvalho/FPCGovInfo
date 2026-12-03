@@ -105,7 +105,7 @@ public sealed partial class ProposicoesViewModel
                 await AtualizarListaSenadoAsync(senado, ano, id, token);
             }
 
-            var pendentes = _materias.Where(item => atualizar || !item.DetalheConsultado).ToArray();
+            var pendentes = MateriasParaConsultar().Where(item => atualizar || !item.DetalheConsultado).ToArray();
             var falhas = await CarregarDetalhesAsync(senado, ano, id, pendentes, "Consultando temas no Senado", [], token);
             if (falhas > 0)
             {

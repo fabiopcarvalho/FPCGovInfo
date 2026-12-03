@@ -49,6 +49,21 @@ public sealed partial class MainWindowViewModel
     {
         ProposicoesDeputados = new ProposicoesViewModel(cache, _apiClient, null, _anoCivil, abrirFicha);
         ProposicoesSenadores = new ProposicoesViewModel(cache, null, senado, _anoCivil, abrirFicha);
+        if (cache is IAtuacaoCache atuacaoCache)
+        {
+            if (_apiClient is IAtuacaoCamaraApi camaraAtuacao)
+            {
+                ProposicoesDeputados.ConfigurarAtuacao(new(false, _anoCivil, atuacaoCache,
+                    new(camaraAtuacao, cache, false), abrirFicha, ProposicoesDeputados.PrepararAssinaturasParaAtuacaoAsync));
+            }
+
+            if (senado is IAtuacaoApi senadoAtuacao)
+            {
+                ProposicoesSenadores.ConfigurarAtuacao(new(true, _anoCivil, atuacaoCache,
+                    new(senadoAtuacao, cache, true), abrirFicha, ProposicoesSenadores.PrepararAssinaturasParaAtuacaoAsync));
+            }
+        }
+
         GraficosProposicoesDeputadosCommand = CriarComandoDeGraficos(ProposicoesDeputados);
         GraficosProposicoesSenadoresCommand = CriarComandoDeGraficos(ProposicoesSenadores);
         if (Senado is not null)

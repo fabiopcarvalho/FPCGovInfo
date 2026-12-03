@@ -6,10 +6,13 @@
         Title="{Binding Titulo}" Width="1270" Height="810" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterOwner" ThemeMode="Dark" FontFamily="Segoe UI" FontSize="13" Language="pt-BR"
         Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True">
+    <Window.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding VoltarCommand}" />
+    </Window.InputBindings>
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/FPCGovInfo;component/Presentation/DarkTheme.xaml" />
+                <ResourceDictionary Source="/FPCGovInfo;component/Presentation/GraficosProposicoesControles.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolVisibility" />
             <ui:ImagemTemaProposicaoConverter x:Key="ImagemTema" />
@@ -57,15 +60,41 @@
                 </Button>
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type ui:GraficoPizzaDespesas}">
-                <lvc:PieChart Background="{StaticResource TableBrush}" Series="{Binding Series}" LegendPosition="Right"
-                              LegendTextPaint="{Binding Texto}" LegendTextSize="12"
-                              TooltipTextPaint="{Binding Texto}" TooltipBackgroundPaint="{Binding FundoTooltip}" />
-            </DataTemplate>
-            <DataTemplate DataType="{x:Type ui:GraficoCartesianoDespesas}">
-                <lvc:CartesianChart Background="{StaticResource TableBrush}" Series="{Binding Series}"
-                                    XAxes="{Binding XAxes}" YAxes="{Binding YAxes}"
-                                    TooltipTextPaint="{Binding Texto}" TooltipBackgroundPaint="{Binding FundoTooltip}" />
+            <Style x:Key="TextoDetalheProposicao" TargetType="TextBlock" BasedOn="{StaticResource LedgerText}">
+                <Setter Property="ToolTip">
+                    <Setter.Value>
+                        <ToolTip MaxWidth="560">
+                            <TextBlock Text="{Binding PlacementTarget.Text, RelativeSource={RelativeSource AncestorType=ToolTip}}"
+                                       TextWrapping="Wrap" />
+                        </ToolTip>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <DataTemplate DataType="{x:Type ui:GraficoPizzaProposicoes}">
+                <DockPanel>
+                    <ScrollViewer DockPanel.Dock="Right" Width="205" Margin="6,8,4,8" VerticalScrollBarVisibility="Auto"
+                                  VerticalAlignment="Center" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Legenda}" AutomationProperties.Name="Legenda de participantes">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button x:Name="AbrirParticipantePizza" Style="{StaticResource NomeParticipanteGrafico}"
+                                            MinHeight="28" HorizontalContentAlignment="Stretch" ToolTip="{Binding Nome}"
+                                            AutomationProperties.Name="{Binding Nome}" CommandParameter="{Binding Participante}"
+                                            Command="{Binding DataContext.AbrirParticipanteCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                                        <DockPanel>
+                                            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Fill="{Binding Cor}" Margin="0,0,7,0" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Total, StringFormat=N0}" Margin="6,0,0,0"
+                                                       Style="{StaticResource MutedText}" />
+                                            <TextBlock Text="{Binding Nome}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <lvc:PieChart Background="{StaticResource TableBrush}" Series="{Binding Series}" LegendPosition="Hidden"
+                                  TooltipTextPaint="{Binding Texto}" TooltipBackgroundPaint="{Binding FundoTooltip}" />
+                </DockPanel>
             </DataTemplate>
         </ResourceDictionary>
     </Window.Resources>
@@ -78,7 +107,7 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,11">
             <CheckBox DockPanel.Dock="Right" Content="Só projetos de lei (PL)" IsChecked="{Binding SomentePl}"
-                      VerticalAlignment="Center" Margin="12,0,3,0" />
+                      IsEnabled="{Binding MostraResumo}" VerticalAlignment="Center" Margin="12,0,3,0" />
             <StackPanel>
                 <TextBlock Text="{Binding Titulo}" FontSize="26" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding Subtitulo}" Margin="0,3,0,0" Style="{StaticResource MutedText}" />
@@ -106,62 +135,116 @@
             </Viewbox>
 
             <ItemsControl Grid.Column="1" ItemsSource="{Binding TemasNoTopo}" ItemTemplate="{StaticResource CartaoTema}"
-                          HorizontalAlignment="Center" AutomationProperties.Name="Temas superiores">
+                          IsEnabled="{Binding MostraResumo}" HorizontalAlignment="Center" AutomationProperties.Name="Temas superiores">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             </ItemsControl>
             <ItemsControl Grid.Row="1" ItemsSource="{Binding TemasAEsquerda}" ItemTemplate="{StaticResource CartaoTema}"
-                          HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="Temas à esquerda" />
+                          IsEnabled="{Binding MostraResumo}" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="Temas à esquerda" />
             <ItemsControl Grid.Row="1" Grid.Column="2" ItemsSource="{Binding TemasADireita}" ItemTemplate="{StaticResource CartaoTema}"
-                          HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Temas à direita" />
+                          IsEnabled="{Binding MostraResumo}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Temas à direita" />
 
             <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Panel}" Margin="0,6,0,2" Padding="13,11">
                 <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <DockPanel Margin="1,1,1,10">
-                        <ComboBox x:Name="FormatoGrafico" DockPanel.Dock="Right" Width="105" MinHeight="33"
-                                  AutomationProperties.Name="Formato do gráfico" SelectedIndex="{Binding Formato, Mode=TwoWay}">
-                            <ComboBoxItem Content="Pizza" />
-                            <ComboBoxItem Content="Barras" />
-                            <ComboBoxItem Content="Tabela" />
-                        </ComboBox>
-                        <StackPanel Margin="0,0,10,0">
-                            <TextBlock Text="{Binding TituloRecorte}" ToolTip="{Binding TituloRecorte}" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="{Binding Resumo}" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0" />
-                        </StackPanel>
-                    </DockPanel>
-                    <DockPanel Grid.Row="1" Margin="1,0,1,8">
-                        <Button Content="Todos os temas" Style="{StaticResource ActionButton}" DockPanel.Dock="Right"
-                                Margin="8,0,0,0" Command="{Binding TodosOsTemasCommand}" />
-                        <ComboBox x:Name="TemaOficial" MinHeight="32" IsSynchronizedWithCurrentItem="True"
-                                  ItemsSource="{Binding Temas}" DisplayMemberPath="Nome"
-                                  SelectedItem="{Binding TemaAtual, Mode=TwoWay}" AutomationProperties.Name="Tema oficial" />
-                    </DockPanel>
-                    <Grid Grid.Row="2" Background="{StaticResource TableBrush}" ClipToBounds="True">
-                        <ContentControl x:Name="GraficoPizza" Content="{Binding Resultado, Converter={StaticResource Grafico}, ConverterParameter=Pizza}"
-                                        Visibility="{Binding MostraPizza, Converter={StaticResource BoolVisibility}}" />
-                        <ContentControl x:Name="GraficoBarras" Content="{Binding Resultado, Converter={StaticResource Grafico}, ConverterParameter=Barras}"
-                                        Visibility="{Binding MostraBarras, Converter={StaticResource BoolVisibility}}" />
-                        <DataGrid x:Name="TabelaParticipacoes" ItemsSource="{Binding Resultado.Linhas}" Style="{StaticResource LedgerGrid}"
-                                  Visibility="{Binding MostraTabela, Converter={StaticResource BoolVisibility}}" RowHeight="32"
-                                  AutomationProperties.Name="Participações por parlamentar">
+                    <Grid x:Name="ResumoDoGrafico" Visibility="{Binding MostraResumo, Converter={StaticResource BoolVisibility}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="1,1,1,10">
+                            <ComboBox x:Name="FormatoGrafico" DockPanel.Dock="Right" Width="105" MinHeight="33"
+                                      AutomationProperties.Name="Formato do gráfico" SelectedIndex="{Binding Formato, Mode=TwoWay}">
+                                <ComboBoxItem Content="Pizza" />
+                                <ComboBoxItem Content="Barras" />
+                                <ComboBoxItem Content="Tabela" />
+                            </ComboBox>
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="{Binding TituloRecorte}" ToolTip="{Binding TituloRecorte}" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="{Binding Resumo}" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Grid.Row="1" Margin="1,0,1,8">
+                            <Button Content="Todos os temas" Style="{StaticResource ActionButton}" DockPanel.Dock="Right"
+                                    Margin="8,0,0,0" Command="{Binding TodosOsTemasCommand}" />
+                            <ComboBox x:Name="TemaOficial" MinHeight="32" IsSynchronizedWithCurrentItem="True"
+                                      ItemsSource="{Binding Temas}" DisplayMemberPath="Nome"
+                                      SelectedItem="{Binding TemaAtual, Mode=TwoWay}" AutomationProperties.Name="Tema oficial" />
+                        </DockPanel>
+                        <Grid Grid.Row="2" Background="{StaticResource TableBrush}" ClipToBounds="True">
+                            <ContentControl x:Name="GraficoPizza" Content="{Binding Resultado, Converter={StaticResource Grafico}}"
+                                            Visibility="{Binding MostraPizza, Converter={StaticResource BoolVisibility}}" />
+                            <ContentControl x:Name="GraficoBarras" Content="{Binding}" ContentTemplate="{StaticResource BarrasProposicoes}"
+                                            Visibility="{Binding MostraBarras, Converter={StaticResource BoolVisibility}}" />
+                            <DataGrid x:Name="TabelaParticipacoes" ItemsSource="{Binding Resultado.Linhas}" Style="{StaticResource LedgerGrid}"
+                                      Visibility="{Binding MostraTabela, Converter={StaticResource BoolVisibility}}" RowHeight="32"
+                                      AutomationProperties.Name="Participações por parlamentar">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Parlamentar" Width="*" MinWidth="150" SortMemberPath="Nome">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button x:Name="AbrirParticipanteTabela" Style="{StaticResource NomeParticipanteGrafico}"
+                                                        Content="{Binding Nome}" ToolTip="{Binding Nome}" CommandParameter="{Binding}"
+                                                        Command="{Binding DataContext.AbrirParticipanteCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Partido" Width="105" Binding="{Binding Partido}" ElementStyle="{StaticResource LedgerText}" />
+                                    <DataGridTextColumn Header="UF" Width="53" Binding="{Binding Uf}" ElementStyle="{StaticResource LedgerCenter}" />
+                                    <DataGridTextColumn Header="Participações" Width="104" Binding="{Binding Participacoes, StringFormat=N0}"
+                                                        ElementStyle="{StaticResource LedgerNumber}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Text="{Binding Situacao}" Style="{StaticResource MutedText}" TextWrapping="Wrap"
+                                       Margin="20" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+                        </Grid>
+                        <TextBlock Grid.Row="3" Text="{Binding NotaFormato}" Style="{StaticResource MutedText}" Margin="1,8,0,0"
+                                   Visibility="{Binding TemParticipantes, Converter={StaticResource BoolVisibility}}" />
+                    </Grid>
+                    <Grid x:Name="DetalheDoGrafico" Visibility="{Binding MostraDetalhe, Converter={StaticResource BoolVisibility}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="1,1,1,10">
+                            <Button x:Name="VoltarAoGrafico" Content="←  Voltar" DockPanel.Dock="Right" Style="{StaticResource ActionButton}"
+                                    Margin="12,0,0,0" Command="{Binding VoltarCommand}" AutomationProperties.Name="Voltar ao gráfico" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding Participante.Nome}" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="{Binding ResumoDetalhe}" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding ResumoDetalhe}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DataGrid x:Name="TabelaProposicoesDetalhadas" Grid.Row="1" ItemsSource="{Binding MateriasDoParticipante}"
+                                  Style="{StaticResource LedgerGrid}" RowHeight="32" AutomationProperties.Name="Proposições do parlamentar">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Parlamentar" Width="*" MinWidth="150" Binding="{Binding Nome}" ElementStyle="{StaticResource LedgerName}" />
-                                <DataGridTextColumn Header="Partido" Width="105" Binding="{Binding Partido}" ElementStyle="{StaticResource LedgerText}" />
-                                <DataGridTextColumn Header="UF" Width="53" Binding="{Binding Uf}" ElementStyle="{StaticResource LedgerCenter}" />
-                                <DataGridTextColumn Header="Participações" Width="104" Binding="{Binding Participacoes, StringFormat=N0}"
-                                                    ElementStyle="{StaticResource LedgerNumber}" />
+                                <DataGridTemplateColumn Header="Ficha" Width="65" CanUserSort="False">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button x:Name="AbrirFichaProposicao" Content="Abrir" Style="{StaticResource ActionButton}" MinHeight="25"
+                                                    HorizontalAlignment="Center" Padding="8,0"
+                                                    ToolTip="{Binding Proposicao.Ficha}" CommandParameter="{Binding}"
+                                                    Command="{Binding DataContext.AbrirFichaCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Matéria" Width="131" Binding="{Binding Proposicao.Identificacao}"
+                                                    ElementStyle="{StaticResource TextoDetalheProposicao}" />
+                                <DataGridTextColumn Header="Apresentação" Width="112" Binding="{Binding Proposicao.Apresentacao, StringFormat=dd/MM/yyyy, TargetNullValue=—}"
+                                                    ElementStyle="{StaticResource LedgerCenter}" />
+                                <DataGridTextColumn Header="Papel" Width="150" Binding="{Binding Papel}" ElementStyle="{StaticResource TextoDetalheProposicao}" />
+                                <DataGridTextColumn Header="Ementa" Width="*" MinWidth="130" Binding="{Binding Proposicao.Ementa}"
+                                                    ElementStyle="{StaticResource TextoDetalheProposicao}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBlock Text="{Binding Situacao}" Style="{StaticResource MutedText}" TextWrapping="Wrap"
-                                   Margin="20" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+                        <StackPanel Grid.Row="2" Margin="1,7,1,0">
+                            <TextBlock Text="{Binding SelectedItem.TemasExibidos, ElementName=TabelaProposicoesDetalhadas, FallbackValue=''}"
+                                       Style="{StaticResource MutedText}" />
+                            <TextBlock Text="{Binding SelectedItem.Proposicao.Situacao, ElementName=TabelaProposicoesDetalhadas, FallbackValue=''}"
+                                       Style="{StaticResource MutedText}" />
+                        </StackPanel>
                     </Grid>
-                    <TextBlock Grid.Row="3" Text="{Binding NotaFormato}" Style="{StaticResource MutedText}" Margin="1,8,0,0"
-                               Visibility="{Binding TemParticipantes, Converter={StaticResource BoolVisibility}}" />
                 </Grid>
             </Border>
         </Grid>

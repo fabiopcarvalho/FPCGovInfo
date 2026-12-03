@@ -1,8 +1,10 @@
 # Ranking legislativo
 
-**Consulta inicial de assinaturas entregue na janela principal. Indicadores ampliados em planejamento.**
+**Assinaturas e indicadores de atuação entregues na janela principal. Coberturas adicionais em planejamento.**
 
-O usuário adotou o seletor **Gastos / Proposições** no menu da janela principal, com as abas de Casa existentes. A primeira entrega cobre ano-base, busca, contagem ordenável e detalhe de assinaturas. [Entrega concluída](../completed/2026-12-02-proposicoes-na-janela-principal.md). Os critérios abaixo preservam o desenho das ampliações, inclusive períodos flexíveis e históricos de exercício.
+O painel **Atuação legislativa** acrescentou contagens por indicador e detalhes de relatorias, pareceres, comissões, votos, frequência da Câmara, marcações de comparecimento nas votações do Senado e desfechos registrados. A frequência por sessão do Senado, o universo por períodos de exercício e as taxas comparáveis continuam como ampliações. [Fontes e limites dos indicadores](../../references/atuacao-legislativa.md).
+
+O usuário adotou o seletor **Gastos / Proposições** no menu da janela principal, com as abas de Casa existentes. A entrega atual cobre ano-base, busca, contagens ordenáveis de matérias assinadas e de PLs por ordem de assinatura, e gráficos por tema. As contagens e gráficos abrem os registros correspondentes. [Janela principal](../completed/2026-12-02-proposicoes-na-janela-principal.md) · [Detalhe nos gráficos](../completed/2026-12-02-detalhes-graficos-proposicoes.md) · [Regras de contagem](../../references/proposicoes.md). Os critérios abaixo preservam o desenho das ampliações, inclusive períodos flexíveis e históricos de exercício.
 
 ## Objetivo
 
@@ -17,7 +19,7 @@ Consultar a atuação de deputados federais e senadores por indicadores verific�
 ## O que o repositório oferece
 
 - O menu lateral já separa as Casas. A janela de análises e o detalhamento de despesas mostram como compartilhar a apresentação, abrir o detalhe com o mesmo recorte, ordenar o grid e preservar os filtros.
-- Os clientes atuais cobrem cadastro, despesas e comprovantes. A atividade legislativa precisa de contratos tipados e armazenamento próprios, reutilizando a raiz de composição, os clientes HTTP, a política de paginação e o SQLite. A tela de despesas trabalha com retratos do cadastro. Para atividade histórica, recuperar os intervalos oficiais de exercício que interceptam o período, inclusive pessoas que já saíram do cargo. Períodos de suplência, licença e retorno exigem intervalo próprio. Registrar a data de referência de partido e UF. [Contratos da Câmara](../../references/camara-api-contracts.md) · [Dados do Senado](../../references/senado-dados-abertos.md).
+- O painel de atuação usa os clientes oficiais e a persistência por Casa, ano e indicador. A lista segue os retratos cadastrais já usados por Proposições. Para reconstituir a atividade histórica completa, recuperar os intervalos oficiais de exercício que interceptam o período, inclusive pessoas que já saíram do cargo. Períodos de suplência, licença e retorno exigem intervalo próprio. Registrar a data de referência de partido e UF. [Contratos da Câmara](../../references/camara-api-contracts.md) · [Dados do Senado](../../references/senado-dados-abertos.md).
 
 ## Amostras conferidas nas fontes oficiais
 

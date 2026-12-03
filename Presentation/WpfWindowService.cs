@@ -39,7 +39,7 @@ public sealed class WpfWindowService : IWindowService
 
     public void ShowPropositionCharts(AnaliseProposicoes analise, bool somentePl)
     {
-        var window = new GraficosProposicoesWindow(new GraficosProposicoesViewModel(analise, somentePl))
+        var window = new GraficosProposicoesWindow(new GraficosProposicoesViewModel(analise, AbrirFonteOficial, somentePl))
         {
             Owner = Application.Current.MainWindow
         };

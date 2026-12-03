@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 
 namespace FPCGovInfo.Services;
 
-public sealed partial class SqliteDeputadoCache : IDeputadoCache, ISenadoCache, IProposicoesCache
+public sealed partial class SqliteDeputadoCache : IDeputadoCache, ISenadoCache, IProposicoesCache, IAtuacaoCache
 {
     private const string LegacyImportKey = "legacy_json_import";
     private readonly Lock _initializationLock = new();
